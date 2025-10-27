@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+<title>Impostor — Vertical (Modo Gamer)</title>
+<style>
+  :root{
+    --bg:#03030a;
+    --panel:#070717;
+    --neon-cyan: #00fff7;
+    --neon-pink: #ff2df7;
+    --glass: rgba(255,255,255,0.03);
+    --card-h: 74vh;
+  }
+  *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;}
+  html,body{height:100%;margin:0;background:
+    radial-gradient(800px 250px at 10% 10%, rgba(0,255,247,0.035), transparent 8%),
+    radial-gradient(700px 240px at 90% 90%, rgba(255,45,247,0.03), transparent 12%),
+    var(--bg); color:#e6f2ff; -webkit-font-smoothing:antialiased;}
+  /* container */
+  .app{max-width:460px;margin:0 auto;padding:12px; min-height:100vh; display:flex;flex-direction:column;gap:12px;}
+  header{display:flex;align-items:center;gap:12px}
+  h1{font-size:18px;margin:0}
+  .mode{margin-left:auto;padding:6px 10px;border-radius:999px;background:linear-gradient(90deg,var(--neon-cyan),var(--neon-pink));color:#03060a;font-weight:800}
+  /* panels */
+  .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:12px;border:1px solid rgba(255,255,255,0.03);}
+  label{display:block;font-size:13px;color:#9fb8ff;margin-bottom:6px}
+  input[type="number"], input[type="text"], select, textarea {width:100%; padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04); background:var(--glass); color:inherit; outline:none}
+  button{cursor:pointer;border:0;padding:12px;border-radius:12px;background:linear-gradient(90deg,var(--neon-cyan),var(--neon-pink)); color:#03060a;font-weight:800; box-shadow: 0 10px 30px rgba(0,255,247,0.08); font-size:15px}
+  button.ghost{background:transparent;color:var(--neon-cyan);border:1px dashed rgba(255,255,255,0.03); box-shadow:none;padding:10px}
+  .row{display:flex;gap:8px;align-items:center}
+  .small{font-size:13px;color:#bcd9ff}
+  .muted{font-size:13px;color:#9fb8ff}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .list{max-height:160px;overflow:auto;padding:8px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.008), transparent)}
+  .theme-item{padding:8px;border-radius:8px;margin-bottom:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent); display:flex;justify-content:space-between;align-items:center}
+  .pill{font-size:12px;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,0.03); color:#9fdfff}
+  /* reveal big card for mobile vertical */
+  .fullcard{height:var(--card-h);border-radius:14px;background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.02));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;position:relative}
+  .player-label{position:absolute;top:12px;left:16px;font-size:14px;color:#bfefff}
+  .role-text{font-size:36px;font-weight:900;letter-spacing:0.6px}
+  .role-text.impostor{color:#ff9be9;text-shadow:0 10px 40px rgba(255,45,247,0.12)}
+  .role-text.word{color:#9fffea;text-shadow:0 10px 40px rgba(0,255,247,0.06)}
+  .hint{font-size:14px;color:#bcd9ff;margin-top:8px}
+  .action-row{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;justify-content:center}
+  .btn-show{font-size:18px;padding:14px 18px;border-radius:12px}
+  /* small footer */
+  footer{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#9fb8ff;padding-bottom:18px}
+  /* large touch targets */
+  .big{padding:14px 18px;font-size:16px}
+  /* responsive tweaks */
+  @media (min-width:460px){
+    .app{margin-top:18px}
+  }
+  @media (max-height:640px){
+    :root{--card-h:66vh}
+    .role-text{font-size:30px}
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Impostor — Vertical</h1>
+        <div class="small">Modo gamer · vertical / móvil</div>
+      </div>
+      <div class="mode">Neon</div>
+    </header>
+
+    <!-- configurador -->
+    <div class="panel" id="configPanel">
+      <div class="row" style="gap:12px">
+        <div style="flex:1">
+          <label>N° Jugadores (2–10)</label>
+          <input id="playerCount" type="number" min="2" max="10" value="6" />
+        </div>
+        <div style="width:120px">
+          <label>Mostrar</label>
+          <select id="themeSelect"></select>
+        </div>
+      </div>
+
+      <div class="controls" style="margin-top:10px">
+        <button id="newThemeBtn" class="ghost">Nueva temática</button>
+        <button id="delThemeBtn" class="ghost">Borrar temática</button>
+        <button id="startBtn" class="big">Comenzar</button>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <div id="themeEditor" style="display:none;margin-top:10px">
+        <label>Nombre temática</label>
+        <input id="themeName" type="text" placeholder="Ej: Películas" />
+        <label style="margin-top:8px">Agregar palabra / personaje</label>
+        <div class="row">
+          <input id="newItem" type="text" placeholder="Ej: Harry Potter" />
+          <button id="addItemBtn" class="ghost">Agregar</button>
+        </div>
+        <div style="margin-top:8px">
+          <label>Elementos (tap botón eliminar)</label>
+          <div class="list" id="itemsList"></div>
+        </div>
+        <div class="controls" style="margin-top:10px">
+          <button id="saveThemeBtn" class="ghost">Guardar</button>
+          <button id="cancelEditBtn" class="ghost">Cancelar</button>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
+        <div class="muted">Temáticas guardadas: <span id="themeCount" class="pill">0</span></div>
+        <div style="display:flex;gap:8px">
+          <button id="exportBtn" class="ghost">Exportar</button>
+          <button id="importBtn" class="ghost">Importar</button>
+          <input id="importInput" type="file" accept=".json" style="display:none" />
+          <button id="resetBtn" class="ghost">Reiniciar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- area de juego / tarjeta grande -->
+    <div class="panel" id="playPanel">
+      <div id="setupInfo">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="muted" id="statusText">Listo para jugar</div>
+          <div class="muted">Jugadores: <strong id="playersLabel">—</strong></div>
+        </div>
+        <div style="height:10px"></div>
+
+        <div id="playerButtons" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+
+        <div style="height:10px"></div>
+
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+          <button id="revealAllBtn" class="ghost">Mostrar todo (mod)</button>
+          <button id="newRoundBtn" class="ghost">Nueva ronda</button>
+        </div>
+      </div>
+
+      <!-- tarjeta full-screen estilo vertical -->
+      <div id="revealArea" style="display:none;margin-top:12px">
+        <div class="fullcard" id="card">
+          <div class="player-label" id="cardLabel">Jugador 1</div>
+          <div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column">
+            <div id="roleText" class="role-text">...</div>
+            <div class="hint" id="cardSub">Pulsa "Mostrar palabra" cuando el jugador esté listo</div>
+          </div>
+
+          <div class="action-row">
+            <button id="showWordBtn" class="btn-show">Mostrar palabra</button>
+            <button id="nextPlayerBtn" class="ghost" style="display:none">Siguiente</button>
+            <button id="backToSetup" class="ghost" style="display:none">Volver</button>
+          </div>
+
+          <div style="position:absolute;bottom:12px;right:12px;font-size:12px;color:#9fb8ff">Tema: <span id="currentThemeName">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div class="small">Vertical ready · grabá en 9:16 para TikTok</div>
+      <div class="small">Hecho por tu asistente</div>
+    </footer>
+  </div>
+
+<script>
+  // STORAGE
+  const STORAGE_KEY = 'impostor_vertical_themes_v1';
+  let themes = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+  // UI refs
+  const themeSelect = document.getElementById('themeSelect');
+  const themeCount = document.getElementById('themeCount');
+  const newThemeBtn = document.getElementById('newThemeBtn');
+  const delThemeBtn = document.getElementById('delThemeBtn');
+  const themeEditor = document.getElementById('themeEditor');
+  const themeNameInput = document.getElementById('themeName');
+  const newItemInput = document.getElementById('newItem');
+  const addItemBtn = document.getElementById('addItemBtn');
+  const itemsList = document.getElementById('itemsList');
+  const saveThemeBtn = document.getElementById('saveThemeBtn');
+  const cancelEditBtn = document.getElementById('cancelEditBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const importInput = document.getElementById('importInput');
+  const playerCountInput = document.getElementById('playerCount');
+  const startBtn = document.getElementById('startBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const delTheme = document.getElementById('delThemeBtn');
+
+  const statusText = document.getElementById('statusText');
+  const playersLabel = document.getElementById('playersLabel');
+  const playerButtons = document.getElementById('playerButtons');
+  const revealArea = document.getElementById('revealArea');
+  const cardLabel = document.getElementById('cardLabel');
+  const roleText = document.getElementById('roleText');
+  const cardSub = document.getElementById('cardSub');
+  const showWordBtn = document.getElementById('showWordBtn');
+  const nextPlayerBtn = document.getElementById('nextPlayerBtn');
+  const backToSetup = document.getElementById('backToSetup');
+  const revealAllBtn = document.getElementById('revealAllBtn');
+  const newRoundBtn = document.getElementById('newRoundBtn');
+  const currentThemeName = document.getElementById('currentThemeName');
+
+  // state
+  let editingThemeIndex = null;
+  let selectedThemeIndex = null;
+  let currentRoles = [];
+  let currentPlayer = 0;
+  let currentWord = '';
+
+  // helpers
+  function saveThemes(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(themes)); renderThemeSelect(); }
+  function renderThemeSelect(){
+    themeSelect.innerHTML = '';
+    themes.forEach((t,i)=>{
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = `${t.name} (${t.items.length})`;
+      themeSelect.appendChild(opt);
+    });
+    themeCount.textContent = themes.length;
+    if(themes.length>0){
+      const v = selectedThemeIndex ?? 0;
+      themeSelect.value = v;
+    }
+    updateUIState();
+    renderEditorItems();
+  }
+  function updateUIState(){
+    playersLabel.textContent = playerCountInput.value;
+    const sel = themeSelect.value;
+    selectedThemeIndex = (sel === '' || sel === undefined) ? null : Number(sel);
+    delThemeBtn.disabled = (selectedThemeIndex === null);
+  }
+  function renderEditorItems(){
+    itemsList.innerHTML = '';
+    if(editingThemeIndex === null) return;
+    const arr = themes[editingThemeIndex].items;
+    if(arr.length===0){
+      itemsList.innerHTML = '<div class="muted" style="padding:8px">La temática no tiene elementos.</div>';
+      return;
+    }
+    arr.forEach((it, idx)=>{
+      const el = document.createElement('div');
+      el.className = 'theme-item';
+      el.innerHTML = `<div style="flex:1">${it}</div><div style="display:flex;gap:8px;align-items:center"><div class="pill">${idx+1}</div><button class="ghost btn-del" data-idx="${idx}">Eliminar</button></div>`;
+      itemsList.appendChild(el);
+    });
+    itemsList.querySelectorAll('.btn-del').forEach(b=>{
+      b.addEventListener('click', e=>{
+        const idx = Number(e.currentTarget.dataset.idx);
+        themes[editingThemeIndex].items.splice(idx,1);
+        saveThemes();
+        renderEditorItems();
+      });
+    });
+  }
+
+  // events: theme create/edit
+  newThemeBtn.addEventListener('click', ()=>{
+    const defaultName = 'Nueva temática';
+    themes.push({name: defaultName, items: []});
+    editingThemeIndex = themes.length-1;
+    themeNameInput.value = defaultName;
+    themeEditor.style.display = 'block';
+    saveThemes();
+    themeSelect.value = editingThemeIndex;
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+
+  themeSelect.addEventListener('dblclick', ()=>{
+    const idx = Number(themeSelect.value);
+    if(Number.isFinite(idx)) {
+      editingThemeIndex = idx;
+      themeEditor.style.display = 'block';
+      themeNameInput.value = themes[idx].name;
+      renderEditorItems();
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+  });
+
+  delThemeBtn.addEventListener('click', ()=>{
+    if(selectedThemeIndex===null) return;
+    if(!confirm(`Borrar la temática "${themes[selectedThemeIndex].name}"?`)) return;
+    themes.splice(selectedThemeIndex,1);
+    editingThemeIndex = null;
+    saveThemes();
+  });
+
+  addItemBtn.addEventListener('click', ()=>{
+    const txt = newItemInput.value.trim();
+    if(!txt) return;
+    if(editingThemeIndex===null){
+      alert('Primero abrí o creá una temática (Nueva temática).');
+      return;
+    }
+    themes[editingThemeIndex].items.push(txt);
+    newItemInput.value = '';
+    saveThemes();
+    renderEditorItems();
+  });
+
+  saveThemeBtn.addEventListener('click', ()=>{
+    const name = themeNameInput.value.trim() || 'Sin nombre';
+    themes[editingThemeIndex].name = name;
+    editingThemeIndex = null;
+    themeEditor.style.display = 'none';
+    saveThemes();
+  });
+
+  cancelEditBtn.addEventListener('click', ()=>{
+    const t = themes[editingThemeIndex];
+    if(t && t.items.length===0 && t.name==='Nueva temática') themes.splice(editingThemeIndex,1);
+    editingThemeIndex = null;
+    themeEditor.style.display = 'none';
+    saveThemes();
+  });
+
+  // import/export/reset
+  exportBtn.addEventListener('click', ()=>{
+    const dataStr = JSON.stringify(themes, null, 2);
+    const blob = new Blob([dataStr], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'impostor-tematicas.json'; document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  });
+  importBtn.addEventListener('click', ()=> importInput.click());
+  importInput.addEventListener('change', e=>{
+    const f = e.target.files[0]; if(!f) return;
+    const reader = new FileReader();
+    reader.onload = ()=> {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if(!Array.isArray(parsed)) throw new Error('Formato inválido');
+        for(const p of parsed) if(!p.name || !Array.isArray(p.items)) throw new Error('Formato inválido');
+        if(confirm('Importar temáticas y reemplazar las actuales?')) {
+          themes = parsed;
+          saveThemes();
+          editingThemeIndex = null;
+          themeEditor.style.display = 'none';
+          alert('Importación completa');
+        }
+      } catch(err){ alert('Error importando: ' + err.message); }
+    };
+    reader.readAsText(f);
+    importInput.value = '';
+  });
+
+  resetBtn.addEventListener('click', ()=>{
+    if(!confirm('Borrar todas las temáticas guardadas y reiniciar?')) return;
+    themes = []; localStorage.removeItem(STORAGE_KEY); editingThemeIndex = null; saveThemes();
+  });
+
+  // start game
+  startBtn.addEventListener('click', ()=>{
+    const n = Number(playerCountInput.value);
+    if(!Number.isFinite(n) || n < 2 || n > 10){ alert('Jugadores entre 2 y 10.'); return; }
+    if(themes.length === 0){ alert('No hay temáticas guardadas. Creá una! (dblclick en la lista)'); return; }
+    const sel = Number(themeSelect.value);
+    if(!Number.isFinite(sel) || !themes[sel]){ alert('Elegí una temática válida'); return; }
+    const pool = themes[sel].items;
+    if(!pool || pool.length === 0){ alert('La temática elegida no tiene elementos. Agregá palabras.'); return; }
+    currentWord = pool[Math.floor(Math.random()*pool.length)];
+    currentRoles = Array(n).fill(currentWord);
+    currentRoles[Math.floor(Math.random()*n)] = 'IMPOSTOR';
+    currentRoles = shuffleArray(currentRoles);
+    currentPlayer = 0;
+    // UI
+    statusText.textContent = `Tema: ${themes[sel].name}`;
+    playersLabel.textContent = `${n}`;
+    currentThemeName.textContent = themes[sel].name;
+    buildPlayerButtons(n);
+    revealArea.style.display = 'none';
+    document.getElementById('setupInfo').style.display = '';
+    alert('Juego listo. Hacé pasar a cada jugador y que toque su botón para ver su carta.');
+  });
+
+  function buildPlayerButtons(n){
+    playerButtons.innerHTML = '';
+    for(let i=0;i<n;i++){
+      const b = document.createElement('button');
+      b.className = 'ghost';
+      b.textContent = `Jugador ${i+1}`;
+      b.dataset.idx = i;
+      b.style.flex = '1 1 48%';
+      b.style.padding = '12px';
+      b.addEventListener('click', ()=> openRevealFor(i));
+      playerButtons.appendChild(b);
+    }
+  }
+
+  function openRevealFor(i){
+    currentPlayer = i;
+    revealArea.style.display = '';
+    cardLabel.textContent = `Jugador ${i+1}`;
+    roleText.textContent = '...';
+    roleText.className = 'role-text';
+    cardSub.textContent = 'Pulsa "Mostrar palabra" cuando el jugador esté listo';
+    showWordBtn.style.display = '';
+    nextPlayerBtn.style.display = 'none';
+    backToSetup.style.display = 'none';
+    // scroll card into view on mobile
+    setTimeout(()=> document.getElementById('card').scrollIntoView({behavior:'smooth',block:'center'}),120);
+  }
+
+  showWordBtn.addEventListener('click', ()=>{
+    const role = currentRoles[currentPlayer];
+    if(role === 'IMPOSTOR'){
+      roleText.textContent = 'IMPOSTOR';
+      roleText.className = 'role-text impostor';
+      cardSub.textContent = 'No sabés la palabra. Disimulá o adiviná antes de que te descubran.';
+    }else{
+      roleText.textContent = role;
+      roleText.className = 'role-text word';
+      cardSub.textContent = 'Memorizá la palabra y soltá pistas. Cuidado con el impostor...';
+    }
+    showWordBtn.style.display = 'none';
+    nextPlayerBtn.style.display = '';
+    backToSetup.style.display = '';
+    // optionally vibrate (mobile)
+    if(navigator.vibrate) navigator.vibrate(60);
+  });
+
+  nextPlayerBtn.addEventListener('click', ()=>{
+    const btns = playerButtons.querySelectorAll('button');
+    btns[currentPlayer].classList.add('ghost');
+    btns[currentPlayer].style.opacity = '0.55';
+    const next = currentPlayer + 1;
+    const n = btns.length;
+    if(next < n){
+      openRevealFor(next);
+    }else{
+      // finished all
+      revealArea.style.display = 'none';
+      alert('Todos vieron su palabra. ¡A jugar!');
+    }
+  });
+
+  backToSetup.addEventListener('click', ()=>{
+    revealArea.style.display = 'none';
+    // allow moderator to continue
+  });
+
+  revealAllBtn.addEventListener('click', ()=>{
+    // moderator view
+    const n = currentRoles.length;
+    let out = `Asignaciones (moderador):\n\n`;
+    for(let i=0;i<n;i++) out += `Jugador ${i+1}: ${currentRoles[i]}\n`;
+    alert(out);
+  });
+
+  newRoundBtn.addEventListener('click', ()=>{
+    const n = Number(playerCountInput.value);
+    const sel = Number(themeSelect.value);
+    if(!themes[sel] || themes[sel].items.length===0){ alert('La temática no tiene elementos'); return; }
+    currentWord = themes[sel].items[Math.floor(Math.random()*themes[sel].items.length)];
+    currentRoles = Array(n).fill(currentWord);
+    currentRoles[Math.floor(Math.random()*n)] = 'IMPOSTOR';
+    currentRoles = shuffleArray(currentRoles);
+    currentPlayer = 0;
+    buildPlayerButtons(n);
+    alert('Nueva ronda creada. Repetí el proceso de revelación.');
+  });
+
+  // util: shuffle
+  function shuffleArray(a){
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  // initial samples if none
+  if(themes.length === 0){
+    themes = [
+      {name:'Películas', items:['Harry Potter','Titanic','Toy Story','El Padrino','Matrix','Jurassic Park']},
+      {name:'Comidas', items:['Pizza','Sushi','Milanesa','Helado','Empanada','Papas fritas']},
+      {name:'Famosos', items:['Messi','Taylor Swift','Shakira','Beyoncé','Cristiano Ronaldo','Duki']}
+    ];
+    saveThemes();
+  } else {
+    renderThemeSelect();
+  }
+
+  // small UX
+  themeSelect.addEventListener('change', ()=> updateUIState());
+  themeSelect.addEventListener('dblclick', ()=>{
+    const idx = Number(themeSelect.value);
+    if(Number.isFinite(idx)){
+      editingThemeIndex = idx;
+      themeEditor.style.display = 'block';
+      themeNameInput.value = themes[idx].name;
+      renderEditorItems();
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+  });
+  newItemInput.addEventListener('keyup', e=>{ if(e.key==='Enter') addItemBtn.click(); });
+  themeCount.addEventListener('click', ()=> alert(themes.map((t,i)=>`${i+1}. ${t.name} (${t.items.length})`).join('\\n')));
+
+</script>
+</body>
+</html>
