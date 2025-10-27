@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Impostor 🎭</title>
+<style>
+    body {
+        margin: 0;
+        font-family: 'Poppins', sans-serif;
+        background: radial-gradient(circle at top, #0b0f29, #000);
+        color: #fff;
+        text-align: center;
+        overflow-x: hidden;
+    }
+    h1 {
+        font-size: 2.2em;
+        color: #00ffff;
+        text-shadow: 0 0 10px #00ffff;
+        margin-top: 20px;
+    }
+    .container {
+        max-width: 400px;
+        margin: auto;
+        padding: 20px;
+    }
+    input, select, button, textarea {
+        width: 100%;
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 8px;
+        border: none;
+        font-size: 1em;
+        outline: none;
+    }
+    input, select, textarea {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+    }
+    button {
+        background: linear-gradient(90deg, #00ffff, #ff00ff);
+        color: black;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+    button:hover {
+        transform: scale(1.05);
+    }
+    .hidden {
+        display: none;
+    }
+    .word-box {
+        margin-top: 50px;
+        font-size: 1.6em;
+        color: #00ffff;
+        text-shadow: 0 0 10px #00ffff;
+    }
+</style>
+</head>
+<body>
+
+<div class="container" id="setup">
+    <h1>🎭 IMPOSTOR 🎮</h1>
+    <p>Agregá una temática y sus personajes.</p>
+    <input type="text" id="tema" placeholder="Ej: Películas">
+    <textarea id="lista" placeholder="Escribí personajes separados por comas (Ej: Shrek, Avatar, Barbie)"></textarea>
+    <button onclick="agregarTematica()">Agregar temática</button>
+
+    <h3>Seleccionar temática:</h3>
+    <select id="tematicas"></select>
+    <input type="number" id="jugadores" placeholder="Cantidad de jugadores (máx 10)" min="3" max="10">
+    <button onclick="iniciarJuego()">Comenzar juego</button>
+</div>
+
+<div class="container hidden" id="juego">
+    <h1>Jugador <span id="jugadorNum"></span></h1>
+    <button id="mostrarBtn" onclick="mostrarPalabra()">Mostrar mi palabra</button>
+    <div id="palabra" class="word-box hidden"></div>
+    <button id="siguienteBtn" class="hidden" onclick="siguienteJugador()">Siguiente jugador</button>
+</div>
+
+<div class="container hidden" id="final">
+    <h1>🎉 Todos los roles asignados</h1>
+    <p>¡A jugar! 😈</p>
+    <button onclick="reiniciar()">Volver al inicio</button>
+</div>
+
+<script>
+let tematicas = {};
+let jugadores = 0;
+let palabraElegida = "";
+let impostorIndex = 0;
+let jugadorActual = 1;
+
+function agregarTematica() {
+    const tema = document.getElementById("tema").value.trim();
+    const lista = document.getElementById("lista").value.trim();
+
+    if (!tema || !lista) {
+        alert("Completá la temática y los personajes.");
+        return;
+    }
+
+    tematicas[tema] = lista.split(",").map(p => p.trim());
+    actualizarTematicas();
+
+    document.getElementById("tema").value = "";
+    document.getElementById("lista").value = "";
+}
+
+function actualizarTematicas() {
+    const select = document.getElementById("tematicas");
+    select.innerHTML = "";
+    for (let t in tematicas) {
+        const option = document.createElement("option");
+        option.value = t;
+        option.textContent = t;
+        select.appendChild(option);
+    }
+}
+
+function iniciarJuego() {
+    const temaSeleccionado = document.getElementById("tematicas").value;
+    jugadores = parseInt(document.getElementById("jugadores").value);
+
+    if (!temaSeleccionado || !jugadores || jugadores < 3 || jugadores > 10) {
+        alert("Elegí una temática y entre 3 y 10 jugadores.");
+        return;
+    }
+
+    const lista = tematicas[temaSeleccionado];
+    palabraElegida = lista[Math.floor(Math.random() * lista.length)];
+    impostorIndex = Math.floor(Math.random() * jugadores) + 1;
+
+    document.getElementById("setup").classList.add("hidden");
+    document.getElementById("juego").classList.remove("hidden");
+    document.getElementById("jugadorNum").textContent = jugadorActual;
+}
+
+function mostrarPalabra() {
+    const palabraDiv = document.getElementById("palabra");
+    const mostrarBtn = document.getElementById("mostrarBtn");
+    const siguienteBtn = document.getElementById("siguienteBtn");
+
+    palabraDiv.classList.remove("hidden");
+    mostrarBtn.classList.add("hidden");
+    siguienteBtn.classList.remove("hidden");
+
+    if (jugadorActual === impostorIndex) {
+        palabraDiv.textContent = "IMPOSTOR 😈";
+        palabraDiv.style.color = "#ff00ff";
+    } else {
+        palabraDiv.textContent = palabraElegida;
+        palabraDiv.style.color = "#00ffff";
+    }
+}
+
+function siguienteJugador() {
+    const palabraDiv = document.getElementById("palabra");
+    const mostrarBtn = document.getElementById("mostrarBtn");
+    const siguienteBtn = document.getElementById("siguienteBtn");
+
+    palabraDiv.classList.add("hidden");
+    mostrarBtn.classList.remove("hidden");
+    siguienteBtn.classList.add("hidden");
+
+    jugadorActual++;
+    if (jugadorActual > jugadores) {
+        document.getElementById("juego").classList.add("hidden");
+        document.getElementById("final").classList.remove("hidden");
+    } else {
+        document.getElementById("jugadorNum").textContent = jugadorActual;
+    }
+}
+
+function reiniciar() {
+    jugadorActual = 1;
+    palabraElegida = "";
+    impostorIndex = 0;
+    document.getElementById("final").classList.add("hidden");
+    document.getElementById("setup").classList.remove("hidden");
+}
+</script>
+</body>
+</html>
